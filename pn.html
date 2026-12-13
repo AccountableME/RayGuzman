@@ -21,8 +21,8 @@ main{max-width:1260px;padding:0 clamp(1rem,4vw,3.3rem);margin:auto}.frame{min-he
 @media print{.top,.bottom,dialog,.js-only{display:none!important}.frame,.frame[hidden]{display:block!important;min-height:0;break-inside:avoid;padding:1rem 0;border-bottom:1px solid #bbb}h1{font-size:40pt}h2{font-size:26pt}.grid{gap:1rem}.diagram{padding:1rem}}
 </style>
 </head>
-<body>
-<header class="top"><div class="brand"><span class="mark" aria-hidden="true"></span>Project November</div><div class="utilities js-only"><button id="menuButton" type="button" aria-haspopup="dialog">Chapters</button><button id="mode" type="button" aria-pressed="false">Read all</button></div></header>
+<body class="read">
+<header class="top"><div class="brand"><span class="mark" aria-hidden="true"></span>Project November</div><div class="utilities js-only"><button id="menuButton" type="button" aria-haspopup="dialog">Chapters</button><button id="mode" type="button" aria-pressed="false">Slide view</button></div></header>
 <main id="story">
 <section class="frame" id="1" data-title="What we’re building" aria-labelledby="h1">
 <div class="grid hero">
@@ -65,13 +65,13 @@ main{max-width:1260px;padding:0 clamp(1rem,4vw,3.3rem);margin:auto}.frame{min-he
 </section>
 </main>
 <footer class="bottom js-only"><div class="bar" role="presentation"><span id="fill"></span></div><div class="controls js-only"><button id="prev" type="button">Back</button><div class="counter" id="progress" role="status" aria-live="polite"><b id="current"></b><span id="count"></span></div><button id="next" class="primary" type="button">Next</button></div></footer>
-<dialog class="menu" id="menu" aria-labelledby="menuTitle"><div class="menu-head"><h2 id="menuTitle">Chapters</h2><form method="dialog"><button>Close</button></form></div><ol id="chapterList"></ol><p class="footnote">Use the left and right arrow keys to move between chapters. Choose Read all for a scrolling view.</p></dialog>
+<dialog class="menu" id="menu" aria-labelledby="menuTitle"><div class="menu-head"><h2 id="menuTitle">Chapters</h2><form method="dialog"><button>Close</button></form></div><ol id="chapterList"></ol><p class="footnote">Scroll to read the full site. In Slide view, use the left and right arrow keys to move between chapters.</p></dialog>
 <script>
 (() => {
 const byId = id => document.getElementById(id);
 const chapters = [...document.querySelectorAll('.frame')];
 const menu = byId('menu'), mode = byId('mode'), prev = byId('prev'), next = byId('next');
-let read = false, selected = 0;
+let read = true, selected = 0;
 const links = chapters.map((chapter) => {
   const li = document.createElement('li'), a = document.createElement('a');
   a.href = '#' + chapter.id; a.textContent = chapter.dataset.title;
@@ -79,7 +79,7 @@ const links = chapters.map((chapter) => {
   a.addEventListener('click', e => { e.preventDefault(); menu.close(); show(Number(chapter.id) - 1, {focus:true,update:true}); });
   return a;
 });
-function show(i,{focus=false,update=false}={}) {
+function show(i,{focus=false,update=false,scroll=focus}={}) {
   selected = Math.min(chapters.length-1,Math.max(0,Number.isFinite(i)?i:0));
   if(update && location.hash !== '#' + (selected+1)) history.pushState({},'','#'+(selected+1));
   chapters.forEach((c,j) => c.hidden=!read && j!==selected);
@@ -88,7 +88,7 @@ function show(i,{focus=false,update=false}={}) {
   byId('count').textContent=(selected+1)+' of '+chapters.length;
   byId('fill').style.width=((selected+1)/chapters.length*100)+'%';
   prev.disabled=selected===0; next.textContent=selected===chapters.length-1?'Start over':'Next';
-  if(read && focus) chapters[selected].scrollIntoView();
+  if(read && scroll) chapters[selected].scrollIntoView();
   if(!read) window.scrollTo(0,0);
   if(focus) chapters[selected].querySelector('h1,h2').focus({preventScroll:true});
   document.title=chapters[selected].dataset.title+' | Project November';
@@ -97,12 +97,13 @@ function urlIndex(){const n=Number(location.hash.slice(1));return Number.isInteg
 document.documentElement.classList.add('js');
 prev.addEventListener('click',()=>show(selected-1,{focus:true,update:true}));
 next.addEventListener('click',()=>show(selected===chapters.length-1?0:selected+1,{focus:true,update:true}));
-mode.addEventListener('click',()=>{read=!read;document.body.classList.toggle('read',read);mode.setAttribute('aria-pressed',String(read));mode.textContent=read?'Slide view':'Read all';show(selected,{focus:read});});
+mode.addEventListener('click',()=>{read=!read;document.body.classList.toggle('read',read);mode.setAttribute('aria-pressed',String(!read));mode.textContent=read?'Slide view':'Read all';show(selected,{scroll:read});});
 byId('menuButton').addEventListener('click',()=>menu.showModal());
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>show(Number(b.dataset.go)-1,{focus:true,update:true})));
-window.addEventListener('popstate',()=>show(urlIndex(),{focus:read}));
-window.addEventListener('hashchange',()=>show(urlIndex(),{focus:read}));
+window.addEventListener('popstate',()=>show(urlIndex(),{scroll:read}));
+window.addEventListener('hashchange',()=>show(urlIndex(),{scroll:read}));
 document.addEventListener('keydown', e=>{if(read||menu.open||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();show(selected+(e.key==='ArrowRight'?1:-1),{focus:true,update:true});}});
 show(urlIndex());
+if(/^#[1-8]$/.test(location.hash)) requestAnimationFrame(()=>{if(read) chapters[urlIndex()].scrollIntoView();});
 })();
 </script></body></html>
